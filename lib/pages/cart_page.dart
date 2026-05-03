@@ -3,10 +3,20 @@ import 'package:provider/provider.dart';
 
 import '../models/cart_item_model.dart';
 import '../providers/cart_provider.dart';
+import '../services/purchase_service.dart';
 import '../theme/app_colors.dart';
 
-class CartPage extends StatelessWidget {
+class CartPage extends StatefulWidget {
   const CartPage({super.key});
+
+  @override
+  State<CartPage> createState() => _CartPageState();
+}
+
+class _CartPageState extends State<CartPage> {
+  final PurchaseService purchaseService = PurchaseService();
+
+  bool isBuying = false;
 
   String formatPrice(double price) {
     final int value = price.round();
@@ -28,13 +38,94 @@ class CartPage extends StatelessWidget {
     return buffer.toString().split('').reversed.join();
   }
 
-  void showPurchaseMessage(BuildContext context) {
+  Future<void> buyProducts(CartProvider cartProvider) async {
+  if (cartProvider.isEmpty) {
+    return;
+  }
+
+  setState(() {
+    isBuying = true;
+  });
+
+  try {
+    final List<CartItem> itemsToBuy = List<CartItem>.from(cartProvider.items);
+
+    final List<String> productsWithoutStock =
+        await purchaseService.validateStock(itemsToBuy);
+
+    if (productsWithoutStock.isNotEmpty) {
+      cartProvider.removeProductsByIds(productsWithoutStock);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(
+            'Algunos productos ya no tienen stock suficiente y fueron quitados del carrito.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    await purchaseService.createPurchase(itemsToBuy);
+
+    cartProvider.clearCart();
+
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: AppColors.success,
-        content: Text('Compra simulada correctamente.'),
+        content: Text(
+          'Compra realizada correctamente. Te enviaremos el detalle por correo.',
+        ),
       ),
     );
+
+    Navigator.pop(context);
+  } on Exception catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.error,
+        content: Text(getPurchaseErrorMessage(error.toString())),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        isBuying = false;
+      });
+    }
+  }
+}
+
+  String getPurchaseErrorMessage(String error) {
+    if (error.contains('user-not-logged-in')) {
+      return 'Debes iniciar sesión para comprar.';
+    }
+
+    if (error.contains('product-not-found')) {
+      return 'Uno de los productos ya no se encuentra disponible.';
+    }
+
+    if (error.contains('not-enough-stock')) {
+      return 'No hay stock suficiente para completar la compra.';
+    }
+
+    if (error.contains('permission-denied')) {
+      return 'No tienes permisos para registrar la compra.';
+    }
+
+    if (error.contains('network-request-failed')) {
+      return 'No hay conexión a internet.';
+    }
+
+    return 'No se pudo completar la compra. Intenta nuevamente.';
   }
 
   @override
@@ -62,9 +153,11 @@ class CartPage extends StatelessWidget {
                       Row(
                         children: [
                           IconButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                            },
+                            onPressed: isBuying
+                                ? null
+                                : () {
+                                    Navigator.pop(context);
+                                  },
                             padding: EdgeInsets.zero,
                             alignment: Alignment.centerLeft,
                             icon: const Icon(
@@ -85,9 +178,11 @@ class CartPage extends StatelessWidget {
                           ),
                           if (!cartProvider.isEmpty)
                             TextButton(
-                              onPressed: () {
-                                cartProvider.clearCart();
-                              },
+                              onPressed: isBuying
+                                  ? null
+                                  : () {
+                                      cartProvider.clearCart();
+                                    },
                               child: const Text(
                                 'Vaciar',
                                 style: TextStyle(
@@ -192,11 +287,14 @@ class CartPage extends StatelessWidget {
                                           children: [
                                             QuantityButton(
                                               icon: Icons.remove,
-                                              onTap: () {
-                                                cartProvider.decreaseQuantity(
-                                                  item.product.id,
-                                                );
-                                              },
+                                              onTap: isBuying
+                                                  ? () {}
+                                                  : () {
+                                                      cartProvider
+                                                          .decreaseQuantity(
+                                                        item.product.id,
+                                                      );
+                                                    },
                                             ),
                                             Padding(
                                               padding:
@@ -214,19 +312,25 @@ class CartPage extends StatelessWidget {
                                             ),
                                             QuantityButton(
                                               icon: Icons.add,
-                                              onTap: () {
-                                                cartProvider.increaseQuantity(
-                                                  item.product.id,
-                                                );
-                                              },
+                                              onTap: isBuying
+                                                  ? () {}
+                                                  : () {
+                                                      cartProvider
+                                                          .increaseQuantity(
+                                                        item.product.id,
+                                                      );
+                                                    },
                                             ),
                                             const Spacer(),
                                             IconButton(
-                                              onPressed: () {
-                                                cartProvider.removeProduct(
-                                                  item.product.id,
-                                                );
-                                              },
+                                              onPressed: isBuying
+                                                  ? null
+                                                  : () {
+                                                      cartProvider
+                                                          .removeProduct(
+                                                        item.product.id,
+                                                      );
+                                                    },
                                               icon: const Icon(
                                                 Icons.delete_outline,
                                                 color: AppColors.error,
@@ -291,24 +395,37 @@ class CartPage extends StatelessWidget {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: () {
-                              showPurchaseMessage(context);
-                            },
+                            onPressed: isBuying
+                                ? null
+                                : () {
+                                    buyProducts(cartProvider);
+                                  },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               foregroundColor: AppColors.white,
+                              disabledBackgroundColor:
+                                  AppColors.coffee.withValues(alpha: 0.35),
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            child: const Text(
-                              'Comprar',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
+                            child: isBuying
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Comprar',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                           ),
                         ),
                       ],

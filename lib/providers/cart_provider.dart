@@ -65,6 +65,14 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void removeProductsByIds(List<String> productIds) {
+    _items.removeWhere(
+      (CartItem item) => productIds.contains(item.product.id),
+    );
+
+    notifyListeners();
+  }
+
   void increaseQuantity(String productId) {
     final int index = _items.indexWhere(
       (CartItem item) => item.product.id == productId,
