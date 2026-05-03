@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_text_field.dart';
@@ -16,13 +17,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   bool isLoading = false;
 
+  final AuthService authService = AuthService();
+
   @override
   void dispose() {
     emailController.dispose();
     super.dispose();
   }
 
-  void recoverPassword() {
+  Future<void> recoverPassword() async {
     final String email = emailController.text.trim();
 
     if (email.isEmpty) {
@@ -49,20 +52,55 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       isLoading = true;
     });
 
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        isLoading = false;
-      });
+    try {
+      await authService.recoverPassword(
+        email: email,
+      );
+
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.success,
-          content: Text('Te enviaremos instrucciones para recuperar tu cuenta.'),
+          content: Text(
+            'Correo enviado. Revisa tu bandeja de entrada o spam.',
+          ),
         ),
       );
 
       Navigator.pop(context);
-    });
+    } on Exception catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(getRecoverPasswordErrorMessage(error.toString())),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  String getRecoverPasswordErrorMessage(String error) {
+    if (error.contains('invalid-email')) {
+      return 'El correo ingresado no es válido.';
+    }
+
+    if (error.contains('user-not-found')) {
+      return 'No existe una cuenta registrada con ese correo.';
+    }
+
+    if (error.contains('network-request-failed')) {
+      return 'No hay conexión a internet.';
+    }
+
+    return 'No se pudo enviar el correo de recuperación. Intenta nuevamente.';
   }
 
   @override
@@ -191,7 +229,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Por ahora esta pantalla está en modo visual. Luego la conectaremos a Firebase Auth para enviar el correo real.',
+                              'El correo de recuperación puede tardar unos minutos. Revisa también la carpeta de spam.',
                               style: TextStyle(
                                 color: AppColors.coffee,
                                 fontSize: 13,
