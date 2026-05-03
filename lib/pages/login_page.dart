@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_text_field.dart';
 
@@ -30,6 +31,7 @@ class _LoginPageState extends State<LoginPage> {
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          backgroundColor: AppColors.error,
           content: Text('Ingresa tu correo y contraseña para continuar.'),
         ),
       );
@@ -52,7 +54,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EAD7),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -60,7 +62,7 @@ class _LoginPageState extends State<LoginPage> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(24, 34, 24, 32),
               decoration: const BoxDecoration(
-                color: Color(0xFF263D2A),
+                color: AppColors.cream,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(34),
                   bottomRight: Radius.circular(34),
@@ -71,14 +73,14 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Icon(
                     Icons.landscape_outlined,
-                    color: Color(0xFFE6D2A2),
+                    color: AppColors.primary,
                     size: 42,
                   ),
                   SizedBox(height: 18),
                   Text(
                     'Acarpa',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.3,
@@ -88,7 +90,7 @@ class _LoginPageState extends State<LoginPage> {
                   Text(
                     'Equípate para tu próxima salida.',
                     style: TextStyle(
-                      color: Color(0xFFEDE4CF),
+                      color: AppColors.coffee,
                       fontSize: 16,
                       height: 1.35,
                     ),
@@ -105,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
                     const Text(
                       'Iniciar sesión',
                       style: TextStyle(
-                        color: Color(0xFF263D2A),
+                        color: AppColors.textPrimary,
                         fontSize: 25,
                         fontWeight: FontWeight.w700,
                       ),
@@ -114,7 +116,7 @@ class _LoginPageState extends State<LoginPage> {
                     const Text(
                       'Accede a tu cuenta para revisar productos, guardar tu carrito y preparar tu ruta.',
                       style: TextStyle(
-                        color: Color(0xFF6E6658),
+                        color: AppColors.coffee,
                         fontSize: 14,
                         height: 1.35,
                       ),
@@ -150,7 +152,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: const Text(
                           'Recuperar contraseña',
                           style: TextStyle(
-                            color: Color(0xFF263D2A),
+                            color: AppColors.coffee,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -161,15 +163,18 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8D8B8),
+                        color: AppColors.white,
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.border,
+                        ),
                       ),
                       child: Column(
                         children: [
                           const Text(
                             '¿Primera vez en Acarpa?',
                             style: TextStyle(
-                              color: Color(0xFF263D2A),
+                              color: AppColors.textPrimary,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
@@ -179,7 +184,7 @@ class _LoginPageState extends State<LoginPage> {
                             'Crea tu cuenta y comienza a armar tu equipamiento outdoor.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFF6E6658),
+                              color: AppColors.coffee,
                               fontSize: 13,
                             ),
                           ),
@@ -191,7 +196,7 @@ class _LoginPageState extends State<LoginPage> {
                             child: const Text(
                               'Crear cuenta',
                               style: TextStyle(
-                                color: Color(0xFF263D2A),
+                                color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),

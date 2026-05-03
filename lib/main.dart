@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app_routes.dart';
 import 'firebase_options.dart';
+import 'theme/app_colors.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,10 +28,48 @@ class AcarpaApp extends StatelessWidget {
       onGenerateRoute: AppRoutes.onGenerateRoute,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2E4A2F),
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
+          surface: AppColors.white,
         ),
+        scaffoldBackgroundColor: AppColors.background,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF5F1E8),
+        fontFamily: 'Roboto',
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.white,
+          centerTitle: false,
+          elevation: 0,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.white,
+          labelStyle: const TextStyle(
+            color: AppColors.coffee,
+          ),
+          hintStyle: const TextStyle(
+            color: AppColors.coffee,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: AppColors.border,
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: AppColors.border,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: AppColors.primary,
+              width: 2,
+            ),
+          ),
+        ),
       ),
     );
   }
