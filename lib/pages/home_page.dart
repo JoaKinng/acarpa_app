@@ -1,21 +1,296 @@
 import 'package:flutter/material.dart';
 
-class HomePage extends StatelessWidget {
+import '../models/product_model.dart';
+import '../services/auth_service.dart';
+import '../services/product_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/product_card.dart';
+
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final ProductService productService = ProductService();
+  final AuthService authService = AuthService();
+
+  String searchText = '';
+  String selectedCategory = 'Todas';
+
+  final List<String> categories = const [
+    'Todas',
+    'Cocinillas',
+    'Mobiliario',
+    'Carpas',
+    'Carpas de techo',
+    'Estaciones de energía',
+    'Iluminación',
+    'Accesorios',
+  ];
+
+  List<Product> filterProducts(List<Product> products) {
+    return products.where((product) {
+      final bool matchesSearch = product.name.toLowerCase().contains(
+            searchText.toLowerCase(),
+          ) ||
+          product.description.toLowerCase().contains(
+                searchText.toLowerCase(),
+              );
+
+      final bool matchesCategory =
+          selectedCategory == 'Todas' || product.category == selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    }).toList();
+  }
+
+  Future<void> logout() async {
+    await authService.logout();
+
+    if (!mounted) return;
+
+    Navigator.pushReplacementNamed(context, 'login');
+  }
+
+  void showAddToCartMessage(Product product) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.success,
+        content: Text('${product.name} agregado al carrito.'),
+      ),
+    );
+  }
+
+  void goToProductDetail(Product product) {
+    Navigator.pushNamed(
+      context,
+      'productDetail',
+      arguments: product,
+    );
+  }
+
+  void goToCart() {
+    Navigator.pushNamed(context, 'cart');
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1E8),
-      appBar: AppBar(
-        title: const Text('Acarpa'),
-        backgroundColor: const Color(0xFF2E4A2F),
-        foregroundColor: Colors.white,
-      ),
-      body: const Center(
-        child: Text(
-          'Listado de productos Acarpa',
-          style: TextStyle(fontSize: 20),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+              decoration: const BoxDecoration(
+                color: AppColors.cream,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(30),
+                  bottomRight: Radius.circular(30),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Acarpa',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: goToCart,
+                        icon: const Icon(
+                          Icons.shopping_bag_outlined,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: logout,
+                        icon: const Icon(
+                          Icons.logout,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Productos para camping, ruta y overlanding.',
+                    style: TextStyle(
+                      color: AppColors.coffee,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    onChanged: (value) {
+                      setState(() {
+                        searchText = value;
+                      });
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Buscar cocinillas, carpas, energía...',
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: AppColors.coffee,
+                      ),
+                      filled: true,
+                      fillColor: AppColors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: AppColors.border,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: AppColors.border,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 58,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                separatorBuilder: (context, index) {
+                  return const SizedBox(width: 10);
+                },
+                itemBuilder: (context, index) {
+                  final String category = categories[index];
+                  final bool isSelected = category == selectedCategory;
+
+                  return ChoiceChip(
+                    label: Text(category),
+                    selected: isSelected,
+                    onSelected: (_) {
+                      setState(() {
+                        selectedCategory = category;
+                      });
+                    },
+                    selectedColor: AppColors.primary,
+                    backgroundColor: AppColors.white,
+                    labelStyle: TextStyle(
+                      color:
+                          isSelected ? AppColors.white : AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    side: BorderSide(
+                      color: isSelected ? AppColors.primary : AppColors.border,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<List<Product>>(
+                stream: productService.getProducts(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No se pudieron cargar los productos.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.error,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    );
+                  }
+
+                  final List<Product> products = snapshot.data ?? [];
+                  final List<Product> filteredProducts =
+                      filterProducts(products);
+
+                  if (products.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'Aún no hay productos disponibles.',
+                        style: TextStyle(
+                          color: AppColors.coffee,
+                          fontSize: 16,
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (filteredProducts.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No encontramos productos con esos filtros.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.coffee,
+                          fontSize: 16,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                    itemCount: filteredProducts.length,
+                    itemBuilder: (context, index) {
+                      final Product product = filteredProducts[index];
+
+                      return ProductCard(
+                        product: product,
+                        onTap: () {
+                          goToProductDetail(product);
+                        },
+                        onAddToCart: () {
+                          showAddToCartMessage(product);
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
