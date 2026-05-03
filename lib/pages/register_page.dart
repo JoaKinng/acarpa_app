@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_text_field.dart';
@@ -20,6 +21,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
   bool isLoading = false;
 
+  final AuthService authService = AuthService();
+
   @override
   void dispose() {
     nameController.dispose();
@@ -29,7 +32,7 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  void register() {
+  Future<void> register() async {
     final String name = nameController.text.trim();
     final String email = emailController.text.trim();
     final String password = passwordController.text.trim();
@@ -82,10 +85,13 @@ class _RegisterPageState extends State<RegisterPage> {
       isLoading = true;
     });
 
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        isLoading = false;
-      });
+    try {
+      await authService.register(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -95,7 +101,42 @@ class _RegisterPageState extends State<RegisterPage> {
       );
 
       Navigator.pop(context);
-    });
+    } on Exception catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(getRegisterErrorMessage(error.toString())),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  String getRegisterErrorMessage(String error) {
+    if (error.contains('email-already-in-use')) {
+      return 'Este correo ya está registrado.';
+    }
+
+    if (error.contains('invalid-email')) {
+      return 'El correo ingresado no es válido.';
+    }
+
+    if (error.contains('weak-password')) {
+      return 'La contraseña es demasiado débil.';
+    }
+
+    if (error.contains('network-request-failed')) {
+      return 'No hay conexión a internet.';
+    }
+
+    return 'No se pudo crear la cuenta. Intenta nuevamente.';
   }
 
   @override

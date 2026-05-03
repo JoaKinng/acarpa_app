@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_text_field.dart';
@@ -17,6 +18,8 @@ class _LoginPageState extends State<LoginPage> {
 
   bool isLoading = false;
 
+  final AuthService authService = AuthService();
+
   @override
   void dispose() {
     emailController.dispose();
@@ -24,7 +27,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void login() {
+  Future<void> login() async {
     final String email = emailController.text.trim();
     final String password = passwordController.text.trim();
 
@@ -38,17 +41,73 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    if (!email.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text('Ingresa un correo válido.'),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       isLoading = true;
     });
 
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        isLoading = false;
-      });
+    try {
+      await authService.login(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
 
       Navigator.pushReplacementNamed(context, 'home');
-    });
+    } on Exception catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(getLoginErrorMessage(error.toString())),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  String getLoginErrorMessage(String error) {
+    if (error.contains('invalid-email')) {
+      return 'El correo ingresado no es válido.';
+    }
+
+    if (error.contains('user-not-found')) {
+      return 'No existe una cuenta registrada con ese correo.';
+    }
+
+    if (error.contains('wrong-password')) {
+      return 'La contraseña ingresada no es correcta.';
+    }
+
+    if (error.contains('invalid-credential')) {
+      return 'El correo o la contraseña no son correctos.';
+    }
+
+    if (error.contains('too-many-requests')) {
+      return 'Demasiados intentos. Intenta nuevamente más tarde.';
+    }
+
+    if (error.contains('network-request-failed')) {
+      return 'No hay conexión a internet.';
+    }
+
+    return 'No se pudo iniciar sesión. Intenta nuevamente.';
   }
 
   @override
